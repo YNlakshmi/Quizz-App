@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Quiz App</title>
+  <style>
+    :root { --bg:#f5f7fb; --card:#fff; --accent:#4f46e5; --muted:#64748b; }
+    *{box-sizing:border-box;font-family:Inter, system-ui, Arial;}
+    body{margin:0;background:var(--bg);color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;}
+    .wrap{width:100%;max-width:920px;}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+    h1{font-size:20px;margin:0;}
+    .meta{color:var(--muted);font-size:14px;}
+    .card{background:var(--card);border-radius:12px;padding:20px;box-shadow:0 6px 18px rgba(15,23,42,0.06);}
+    .quiz-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:18px;}
+    .quiz-item{padding:12px;border-radius:8px;border:1px solid #eef2ff;cursor:pointer;transition:transform .12s,box-shadow .12s;}
+    .quiz-item:hover{transform:translateY(-4px);box-shadow:0 6px 20px rgba(79,70,229,0.08);}
+    .badge{display:inline-block;background:rgba(79,70,229,0.08);color:var(--accent);padding:4px 8px;border-radius:999px;font-weight:600;font-size:12px;margin-top:8px;}
+    .quiz-area{display:none;margin-top:16px;}
+    .quiz-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+    .timer{font-weight:700;color:#ef4444;}
+    .question{font-size:18px;margin-bottom:12px;}
+    .options{list-style:none;padding:0;margin:0;display:grid;gap:8px;}
+    .option{padding:12px;border-radius:8px;border:1px solid #e6eef8;cursor:pointer;user-select:none;}
+    .option.selected{background:rgba(79,70,229,0.06);border-color:rgba(79,70,229,0.18);}
+    .controls{display:flex;justify-content:space-between;gap:8px;margin-top:14px;}
+    .btn{padding:10px 14px;border-radius:8px;border:0;cursor:pointer;background:var(--accent);color:#fff;font-weight:600;}
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(79,70,229,0.12);}
+    .small{font-size:14px;padding:8px 10px;}
+    .result{display:none;padding:12px;margin-top:14px;border-radius:8px;background:linear-gradient(180deg,#ecfeff,#ffffff);border:1px solid #d1fae5;}
+    .qa-review{margin-top:12px;}
+    .qa{padding:10px;border-radius:8px;border:1px dashed #e6eef8;margin-bottom:10px;background:#fff;}
+    .correct{color:green;font-weight:700;}
+    .wrong{color:#ef4444;font-weight:700;}
+    @media (max-width:600px){ .quiz-header{flex-direction:column;align-items:flex-start;gap:8px;} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Quiz App</h1>
+        <div class="meta">Choose a quiz & press Start</div>
+      </div>
+      <div class="meta">Demo • Frontend Prototype</div>
+    </header>
+
+    <section class="card">
+      <div>
+        <h2 style="margin:0 0 8px 0;font-size:16px;">Available Quizzes</h2>
+        <div class="quiz-list" id="quizList"></div>
+      </div>
+
+      <div class="quiz-area" id="quizArea">
+        <div class="quiz-header">
+          <div>
+            <div style="font-weight:700" id="quizTitle">Sample Quiz</div>
+            <div class="meta small" id="quizMeta">0 questions • Multiple choice</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="meta">Time left: <span class="timer" id="timer">00:00</span></div>
+            <button class="btn ghost small" id="endBtn">End Quiz</button>
+          </div>
+        </div>
+
+        <div id="questionBlock">
+          <div class="question" id="questionText">Question text will appear here</div>
+          <ul class="options" id="optionsList"></ul>
+
+          <div class="controls">
+            <div>
+              <button class="btn ghost small" id="prevBtn">Previous</button>
+              <button class="btn ghost small" id="nextBtn">Next</button>
+            </div>
+            <div>
+              <button class="btn small" id="submitBtn">Submit Quiz</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="result" id="resultBlock">
+          <div id="scoreText" style="font-size:16px;font-weight:800">Your score: 0 / 0</div>
+          <div class="qa-review" id="qaReview"></div>
+          <div style="margin-top:10px;">
+            <button class="btn small" id="retryBtn">Retry</button>
+            <button class="btn ghost small" id="backToList">Back to Quizzes</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <script>
+    const sampleQuizzes = [
+      {
+        id: 1,
+        title: "JavaScript Basics",
+        description: "Fundamentals of JS",
+        timeMinutes: 15,
+        questions: [
+         {
+            id: 101,
+            text: "Which method converts JSON to a JS object?",
+            options: { a: "JSON.parse()", b: "JSON.stringify()", c: "JSON.toObject()", d: "parseJSON()" },
+            correct: "a"
+          },
+          {
+            id: 102,
+            text: "Which keyword declares a block-scoped variable?",
+            options: { a: "var", b: "let", c: "function", d: "consts" },
+            correct: "b"
+          },
+          {
+            id: 103,
+            text: "What is the output: typeof NaN ?",
+            options: { a: "number", b: "NaN", c: "undefined", d: "object" },
+            correct: "a"
+          },
+          {
+            id: 104,
+            text: "What is the default value of variables declared with var but not initialized?",
+            options: { a: "null", b: "undefined", c: "0", d: "NaN" },
+            correct: "b"
+          },
+          {
+            id: 105,
+            text: "console.log(typeof NaN);",
+            options: { a: "NaN", b: "undefined", c: "object", d: "number" },
+            correct: "d"
+          },
+          {
+            id: 106,
+            text: "console.log(2 + '2');",
+            options: { a: "4", b: "22", c: "NaN", d: "null" },
+            correct: "b"
+          },
+          {
+            id: 107,
+            text: "console.log(5 == '5');",
+            options: { a: "true", b: "false", c: "null", d: "undefined" },
+            correct: "a"
+          },
+          {
+            id: 108,
+            text: "console.log(typeof []);",
+            options: { a: "array", b: "object", c: "list", d: "undefined" },
+            correct: "b"
+          },
+          {
+            id: 109,
+            text: "console.log([] == []);",
+            options: { a: "null", b: "true", c: "false", d: "undefined" },
+            correct: "c"
+          },
+          {
+            id: 110,
+            text: "Which operator is called the 'strict equality' operator?",
+            options: { a: "=", b: "!==", c: "==", d: "===" },
+            correct: "d"
+          },
+          {
+            id: 111,
+            text: "Which of the following is a falsy value in JavaScript",
+            options: { a: "0", b: " '' ", c: "undefined", d: "All of the above" },
+            correct: "d"
+          },
+          {
+            id: 112,
+            text: "Boolean(' ');",
+            options: { a: "true", b: "error", c: "undefined", d: "false" },
+            correct: "a"
+          },
+          {
+            id: 113,
+            text: "Which function is used to convert a number to a string?",
+            options: { a: "parseInt()", b: "Stringify()", c: "toString()", d: "parseFloat()" },
+            correct: "c"
+          },
+          {
+            id: 114,
+            text: "console.log('5' - 2);",
+            options: { a: "3", b: "NaN", c: "52", d: "Error" },
+            correct: "a"
+          },
+          {
+            id: 115,
+            text: "Which of the following is NOT a valid JavaScript variable name?",
+            options: { a: "_name", b: "123name", c: "$name", d: "firstName" },
+            correct: "b"
+          },
+
+        ]
+      },
+      {
+        id: 2,
+        title: "HTML & CSS Quick Test",
+        description: "Basic markup and styles",
+        timeMinutes: 10,
+        questions: [
+          {
+            id: 201,
+            text: "Which HTML5 tag is used to define self-contained content, like a blog post or article?",
+            options: { a: "<section>", b: "<div>", c: "<article>", d: "<p>" },
+            correct: "c"
+          },
+          {
+            id: 202,
+            text: "Which CSS property changes text color?",
+            options: { a: "font-color", b: "text-color", c: "color", d: "fg" },
+            correct: "c"
+          },
+          {
+            id: 203,
+            text: "What does the <br> tag do?",
+            options: { a: "Breaks a page", b: "Inserts a line break", c: "Adds a horizontal line", d: "Inserts a space" },
+            correct: "b"
+          },
+          {
+            id: 204,
+            text: "Which attribute is used to open a link in a new tab?",
+            options: { a: "target='_blank'", b: "open='new'", c: "window='tab'", d: "href=_tab'" },
+            correct: "a"
+          },
+          {
+            id: 205,
+            text: "Which of the following is used to center a block element horizontally?",
+            options: { a: "margin: auto;", b: "text-align: center;", c: "align: center;", d: "float: center;" },
+            correct: "c"
+          },
+          {
+            id: 206,
+            text: "Which property is used for creating space inside an element’s border?",
+            options: { a: "margin", b: "padding", c: "border", d: "spacing" },
+            correct: "b"
+          },
+          {
+            id: 207,
+            text: "Which property is used to set the stacking order of elements?",
+            options: { a: "position", b: "layer", c: "stack", d: "z-index" },
+            correct: "d"
+          },
+          {
+            id: 208,
+            text: "Which unit is relative to the parent element’s font size?",
+            options: { a: "em", b: "%", c: "px", d: "rem" },
+            correct: "a"
+          },
+          {
+            id: 209,
+            text: "Which CSS property is used to make an element’s corners rounded?",
+            options: { a: "corner-radius", b: "border-style", c: "border-radius", d: "border-round" },
+            correct: "c"
+          },
+          {
+            id: 210,
+            text: "Which CSS property is used to create a shadow effect around a box element?",
+            options: { a: "box-decoration", b: "box-shadow", c: "shadow-effect", d: "text-shadow" },
+            correct: "b"
+          },
+          {
+            id: 211,
+            text: "Which tag is used to embed JavaScript code in HTML?",
+            options: { a: "<js>", b: "<script>", c: "<javascript>", d: "<code>" },
+            correct: "b"
+          },
+          {
+            id: 212,
+            text: "Which media query is used for responsive design in CSS?",
+            options: { a: "@device", b: "@media", c: "@responsive", d: "@screen" },
+            correct: "b"
+          },
+          {
+            id: 213,
+            text: "What does overflow: hidden; do?",
+            options: { a: "Hides elements from the DOM", b: "Hides overflow content that exceeds the box", c: "Removes scrollbars", d: "Expands the container" },
+            correct: "b"
+          },
+          {
+            id: 214,
+            text: "Which CSS property is used to create animations?",
+            options: { a: "@keyframes", b: "animation-effect", c: "@motion", d: "transition" },
+            correct: "a"
+          },
+          {
+            id: 215,
+            text: "What does justify-content: center; do in a flex container?",
+            options: { a: "Centers items vertically", b: "Moves items to the start", c: "Adds equal spacing between items", d: "centers items horizantally" },
+            correct: "a"
+          },
+        ]
+      }
+    ];
+
+    // --- UI refs
+    const quizListEl = document.getElementById('quizList');
+    const quizArea = document.getElementById('quizArea');
+    const quizTitle = document.getElementById('quizTitle');
+    const quizMeta = document.getElementById('quizMeta');
+    const timerEl = document.getElementById('timer');
+    const optionsList = document.getElementById('optionsList');
+    const questionText = document.getElementById('questionText');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const endBtn = document.getElementById('endBtn');
+    const resultBlock = document.getElementById('resultBlock');
+    const resultScoreText = document.getElementById('scoreText');
+    const qaReview = document.getElementById('qaReview');
+    const retryBtn = document.getElementById('retryBtn');
+    const backToList = document.getElementById('backToList');
+
+    // --- state
+    let currentQuiz = null;
+    let currentIndex = 0;
+    let answers = {};
+    let timerInterval = null;
+    let remainingSeconds = 0;
+
+    // render quiz list (badge will display each quiz's timeMinutes)
+    function renderQuizList(quizzes) {
+      quizListEl.innerHTML = '';
+      quizzes.forEach(q => {
+        const div = document.createElement('div');
+        div.className = 'quiz-item';
+        div.innerHTML = `<div style="font-weight:700">${escapeHtml(q.title)}</div>
+                         <div class="meta">${escapeHtml(q.description)}</div>
+                         <div class="badge">${q.questions.length} Q • ${q.timeMinutes}m</div>`;
+
+        // If a quiz is in progress and user clicks another quiz, confirm, stop timer and start new quiz.
+        div.onclick = () => {
+          if (currentQuiz) {
+            const ok = confirm('A quiz is already in progress. Start a new quiz? Your current progress will be lost.');
+            if (!ok) return;
+            stopTimer();                // stop previous timer
+            currentQuiz = null;         // clear current quiz state
+          }
+          startQuiz(q);
+        };
+
+        quizListEl.appendChild(div);
+      });
+    }
+
+    // start quiz -> respects the quiz's own timeMinutes value
+    function startQuiz(quiz) {
+      // Always clear any existing timer first (safety)
+      stopTimer();
+
+      currentQuiz = JSON.parse(JSON.stringify(quiz)); // clone
+      currentIndex = 0;
+      answers = {};
+      quizTitle.textContent = currentQuiz.title;
+      quizMeta.textContent = `${currentQuiz.questions.length} questions • Multiple choice`;
+      quizArea.style.display = 'block';
+      resultBlock.style.display = 'none';
+
+      // Use per-quiz configured value:
+      remainingSeconds = currentQuiz.timeMinutes * 60;
+      updateTimerDisplay();
+      timerInterval = setInterval(() => {
+        remainingSeconds--;
+        updateTimerDisplay();
+        if (remainingSeconds <= 0) {
+          clearInterval(timerInterval);
+          submitQuiz();
+        }
+      }, 1000);
+
+      renderQuestion();
+      quizArea.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function updateTimerDisplay() {
+      const mm = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const ss = String(remainingSeconds % 60).padStart(2, '0');
+      timerEl.textContent = `${mm}:${ss}`;
+    }
+
+    // renderQuestion
+    function renderQuestion() {
+      if (!currentQuiz) return;
+      const q = currentQuiz.questions[currentIndex];
+      questionText.textContent = `${currentIndex + 1}. ${q.text}`;
+      optionsList.innerHTML = '';
+      for (const key of Object.keys(q.options)) {
+        const li = document.createElement('li');
+        li.className = 'option' + (answers[q.id] === key ? ' selected' : '');
+        li.dataset.opt = key;
+        li.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;">
+                          <div><strong>${key.toUpperCase()}.</strong> ${escapeHtml(q.options[key])}</div>
+                        </div>`;
+        li.onclick = () => { answers[q.id] = key; renderQuestion(); };
+        optionsList.appendChild(li);
+      }
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === currentQuiz.questions.length - 1;
+    }
+
+    prevBtn.addEventListener('click', () => { if (currentIndex > 0) { currentIndex--; renderQuestion(); } });
+    nextBtn.addEventListener('click', () => { if (currentIndex < currentQuiz.questions.length - 1) { currentIndex++; renderQuestion(); } });
+    endBtn.addEventListener('click', () => { if (confirm('End the quiz now?')) submitQuiz(); });
+
+    submitBtn.addEventListener('click', () => { if (!confirm('Submit your answers and finish the quiz?')) return; submitQuiz(); });
+
+    retryBtn.addEventListener('click', () => {
+      if (!currentQuiz) return;
+      const ok = confirm('Retry will restart this quiz and reset your answers. Continue?');
+      if (!ok) return;
+      startQuiz(currentQuiz);
+    });
+
+    backToList.addEventListener('click', () => {
+      if (timerInterval) {
+        const ok = confirm('Leave this quiz? Your current progress will be lost.');
+        if (!ok) return;
+      }
+      stopTimer();
+      currentQuiz = null;
+      quizArea.style.display = 'none';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    function submitQuiz() {
+      stopTimer();
+      if (!currentQuiz) return;
+      const total = currentQuiz.questions.length;
+      let score = 0;
+      qaReview.innerHTML = '';
+      currentQuiz.questions.forEach(q => {
+        const user = answers[q.id] || null;
+        const isCorrect = user === q.correct;
+        if (isCorrect) score++;
+        const div = document.createElement('div');
+        div.className = 'qa';
+        div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+                           <div><strong>${escapeHtml(q.text)}</strong></div>
+                           <div>${isCorrect ? '<span class="correct">Correct</span>' : '<span class="wrong">Wrong</span>'}</div>
+                         </div>
+                         <div style="margin-top:6px;font-size:14px;color:var(--muted)">
+                           Your answer: ${user ? user.toUpperCase() + '. ' + escapeHtml(q.options[user]) : '<em>Not answered</em>'}
+                         </div>
+                         <div style="margin-top:6px;font-size:14px">
+                           Correct: ${q.correct.toUpperCase()}. ${escapeHtml(q.options[q.correct])}
+                         </div>`;
+        qaReview.appendChild(div);
+      });
+
+      resultScoreText.textContent = `Your score: ${score} / ${total}`;
+      resultBlock.style.display = 'block';
+      // Keep currentQuiz set so user can Retry or go Back explicitly.
+    }
+
+    function stopTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
+    }
+
+    (function init(){ renderQuizList(sampleQuizzes); })();
+  </script>
+</body>
+</html>
